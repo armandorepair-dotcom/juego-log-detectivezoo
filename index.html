@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e3a2f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Juego educativo de deducción lógica para niños: Detectives del Zoológico." />
+  <title>Detectives del Zoológico 🦁🔍</title>
+  <link id="pwa-manifest" rel="manifest" href="" />
+  <style>
+    :root {
+      --bg-jungle: #163026;
+      --bg-board: #fdf6e3;
+      --wood-dark: #4a2c18;
+      --wood-mid: #6e4224;
+      --gold: #f5b727;
+      --gold-dark: #c98a06;
+      --accent-green: #27ae60;
+      --accent-green-dark: #1e8449;
+      --accent-red: #e74c3c;
+      --accent-red-dark: #b03a2e;
+      --accent-blue: #2980b9;
+      --text-dark: #2c221e;
+      --card-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: radial-gradient(circle at top, #254e3d 0%, #12261e 100%);
+      color: var(--text-dark);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Fondo decorativo animado */
+    .bg-leaves {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(245, 183, 39, 0.08) 0 80px, transparent 81px),
+        radial-gradient(circle at 88% 80%, rgba(46, 204, 113, 0.08) 0 110px, transparent 111px);
+      z-index: 0;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Barra superior */
+    header {
+      position: relative;
+      z-index: 10;
+      background: linear-gradient(180deg, #5c371e 0%, #3e2311 100%);
+      border-bottom: 4px solid var(--gold);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      width: 50px;
+      height: 50px;
+      background: radial-gradient(circle, #ffe082, #f5b727);
+      border-radius: 50%;
+      border: 3px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+      animation: floatLogo 3s ease-in-out infinite;
+    }
+
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-4px) rotate(3deg); }
+    }
+
+    .title-stack {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .series-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      color: #ffd54f;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.6vw, 1.65rem);
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: linear-gradient(180deg, #fff8e7 0%, #f0dfb4 100%);
+      border: 2px solid var(--gold-dark);
+      color: var(--wood-dark);
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 var(--wood-dark);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .pill-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--wood-dark);
+    }
+
+    .pill-btn.badge-counter {
+      background: linear-gradient(180deg, #ffd54f 0%, #f5b727 100%);
+      border-color: #fff;
+      color: #3e2311;
+    }
+
+    .pill-btn.muted {
+      opacity: 0.6;
+      filter: grayscale(0.6);
+    }
+
+    /* Contenedor principal */
+    main {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Libreta de Pistas */
+    .notebook-panel {
+      background: var(--bg-board);
+      border-radius: 20px;
+      border: 5px solid var(--wood-mid);
+      box-shadow: var(--card-shadow);
+      padding: 16px 18px;
+      position: relative;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 31px,
+        rgba(41, 128, 185, 0.14) 32px
+      );
+    }
+
+    .notebook-spiral {
+      display: flex;
+      justify-content: space-around;
+      margin-top: -26px;
+      margin-bottom: 8px;
+    }
+
+    .spiral-ring {
+      width: 14px;
+      height: 22px;
+      background: linear-gradient(90deg, #bdc3c7, #ecf0f1, #7f8c8d);
+      border-radius: 8px;
+      border: 2px solid #2c3e50;
+    }
+
+    .case-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px dashed #c8b68e;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .case-badge-num {
+      background: var(--wood-dark);
+      color: var(--gold);
+      font-weight: 900;
+      padding: 5px 12px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
+    }
+
+    .rank-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #6e4224;
+      background: #f5e6c4;
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+
+    .notebook-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--wood-dark);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .clues-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .clue-item {
+      background: #ffffff;
+      border: 2px solid #e0cfa9;
+      border-left: 7px solid var(--gold);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+      animation: slideInClue 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s;
+    }
+
+    .clue-item.speaking {
+      border-color: var(--accent-blue);
+      background: #ebf5fb;
+      transform: scale(1.02);
+    }
+
+    @keyframes slideInClue {
+      from { opacity: 0; transform: translateX(-18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .clue-text-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #2c221e;
+    }
+
+    .clue-num {
+      min-width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--wood-dark);
+      font-weight: 900;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .speak-mini-btn {
+      background: #eef6fc;
+      border: 2px solid #85c1e9;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s;
+    }
+
+    .speak-mini-btn:active {
+      transform: scale(0.9);
+    }
+
+    .helper-tip {
+      margin-top: 14px;
+      background: #fff3cd;
+      border: 2px dashed #e0a800;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #5c4300;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feedback-banner {
+      margin-top: 12px;
+      min-height: 54px;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 0.96rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #eef7f2;
+      border: 2px solid #a9dfbf;
+      color: #196f3d;
+      transition: all 0.25s ease;
+    }
+
+    .feedback-banner.warn {
+      background: #fdedec;
+      border-color: #f5b7b1;
+      color: #922b21;
+      animation: shake 0.4s ease;
+    }
+
+    /* Tablero de Sospechosos */
+    .suspects-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .suspects-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 540px) {
+      .suspects-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .animal-card {
+      position: relative;
+      background: linear-gradient(180deg, #ffffff 0%, #f9f3e3 100%);
+      border-radius: 22px;
+      border: 4px solid #d4bc8b;
+      padding: 14px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.25s ease, border-color 0.25s ease, filter 0.3s ease, opacity 0.3s ease;
+      overflow: hidden;
+    }
+
+    .animal-card:hover:not(.eliminated) {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+    }
+
+    .animal-card.eliminated {
+      filter: grayscale(0.85) brightness(0.88);
+      opacity: 0.72;
+      border-color: #95a5a6;
+      transform: scale(0.97);
+    }
+
+    .animal-card.winner-glow {
+      border-color: var(--accent-green);
+      box-shadow: 0 0 0 6px rgba(39, 174, 96, 0.35), 0 12px 28px rgba(0,0,0,0.3);
+      animation: pulseWinner 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseWinner {
+      from { transform: scale(1.01); }
+      to { transform: scale(1.04); }
+    }
+
+    /* Sello DESCARTADO */
+    .stamp-overlay {
+      position: absolute;
+      top: 38%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-14deg) scale(1.6);
+      border: 5px solid #c0392b;
+      color: #c0392b;
+      background: rgba(255, 255, 255, 0.88);
+      font-weight: 900;
+      font-size: 1.35rem;
+      letter-spacing: 2px;
+      padding: 4px 14px;
+      border-radius: 10px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 6;
+      transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    .animal-card.eliminated .stamp-overlay {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(-14deg) scale(1);
+    }
+
+    /* Escenario SVG del animal */
+    .svg-stage {
+      width: 100%;
+      height: 148px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .svg-stage svg {
+      width: 138px;
+      height: 138px;
+      overflow: visible;
+    }
+
+    /* Animaciones internas de SVG */
+    .anim-float {
+      animation: svgBob 2.6s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    .anim-wing {
+      animation: svgFlap 1.4s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    .anim-blink {
+      animation: svgBlink 4s infinite;
+      transform-origin: center;
+    }
+
+    .anim-wave {
+      animation: svgWave 2.2s ease-in-out infinite;
+    }
+
+    @keyframes svgBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes svgFlap {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-7deg); }
+    }
+
+    @keyframes svgBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+
+    @keyframes svgWave {
+      0%, 100% { transform: translateX(-3px); }
+      50% { transform: translateX(3px); }
+    }
+
+    .animal-name-row {
+      margin: 8px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .animal-name {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: var(--wood-dark);
+      text-transform: uppercase;
+    }
+
+    .card-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-action {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-weight: 900;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .btn-action:active {
+      transform: translateY(2px);
+    }
+
+    .btn-discard {
+      background: linear-gradient(180deg, #ff7675 0%, #d63031 100%);
+      color: #fff;
+      box-shadow: 0 3px 0 #922b21;
+    }
+
+    .animal-card.eliminated .btn-discard {
+      background: linear-gradient(180deg, #7f8c8d 0%, #566573 100%);
+      box-shadow: 0 3px 0 #2c3e50;
+    }
+
+    .btn-solve {
+      background: linear-gradient(180deg, #2ecc71 0%, #27ae60 100%);
+      color: #fff;
+      box-shadow: 0 3px 0 #1e8449;
+    }
+
+    .animal-card.eliminated .btn-solve {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .card-shake {
+      animation: shake 0.42s ease;
+    }
+
+    /* Modales (Caso Resuelto y Sala de Insignias) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 26, 20, 0.82);
+      backdrop-filter: blur(4px);
+      z-index: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      background: var(--bg-board);
+      border: 6px solid var(--gold);
+      border-radius: 26px;
+      max-width: 500px;
+      width: 100%;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+      position: relative;
+      animation: popModal 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popModal {
+      from { transform: scale(0.75); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-card h2 {
+      margin: 0 0 8px;
+      color: var(--wood-dark);
+      font-size: 1.65rem;
+    }
+
+    .earned-badge-showcase {
+      margin: 14px auto;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff8dc 0%, #f5b727 75%, #c98a06 100%);
+      border: 5px solid #fff;
+      box-shadow: 0 0 25px rgba(245, 183, 39, 0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: spinPop 0.7s ease-out;
+    }
+
+    @keyframes spinPop {
+      0% { transform: scale(0.2) rotate(-180deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .badge-emoji {
+      font-size: 3.2rem;
+      line-height: 1;
+    }
+
+    .badge-title-pill {
+      display: inline-block;
+      background: var(--wood-dark);
+      color: var(--gold);
+      font-weight: 900;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    .modal-summary {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #4a3b32;
+      margin: 8px 0 18px;
+      line-height: 1.4;
+    }
+
+    .primary-cta {
+      background: linear-gradient(180deg, #2ecc71 0%, #219653 100%);
+      color: #fff;
+      border: 3px solid #fff;
+      border-radius: 16px;
+      padding: 14px 26px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #186a3b;
+      transition: transform 0.1s;
+    }
+
+    .primary-cta:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #186a3b;
+    }
+
+    /* Cuadrícula de Sala de Insignias */
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-height: 310px;
+      overflow-y: auto;
+      margin: 14px 0 18px;
+      padding: 4px;
+    }
+
+    .trophy-slot {
+      background: #fff;
+      border: 2px solid #d4bc8b;
+      border-radius: 14px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .trophy-slot.locked {
+      opacity: 0.45;
+      filter: grayscale(1);
+      background: #eee7d7;
+    }
+
+    .trophy-slot .t-icon {
+      font-size: 2rem;
+    }
+
+    .trophy-slot .t-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--wood-dark);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-leaves"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <header>
+    <div class="brand-group">
+      <div class="logo-badge" aria-hidden="true">🦁</div>
+      <div class="title-stack">
+        <span class="series-tag">ASÍ APRENDERÁS… JUGANDO</span>
+        <h1>Detectives del Zoológico 🔍</h1>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <button class="pill-btn" id="btn-read-all" title="Escuchar instrucciones y pistas">
+        🔊 Escuchar Pistas
+      </button>
+      <button class="pill-btn badge-counter" id="btn-open-badges" title="Ver mis insignias">
+        🏅 Insignias: <span id="badge-count">0</span>
+      </button>
+      <button class="pill-btn" id="btn-toggle-voice" title="Activar o silenciar voz">
+        🗣️ Voz: SÍ
+      </button>
+      <button class="pill-btn" id="btn-toggle-sfx" title="Activar o silenciar sonidos">
+        🎵 Sonido: SÍ
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Libreta de Pistas -->
+    <section class="notebook-panel" aria-label="Libreta de pistas del detective">
+      <div class="notebook-spiral" aria-hidden="true">
+        <span class="spiral-ring"></span>
+        <span class="spiral-ring"></span>
+        <span class="spiral-ring"></span>
+        <span class="spiral-ring"></span>
+        <span class="spiral-ring"></span>
+      </div>
+
+      <div class="case-header">
+        <span class="case-badge-num" id="case-number-label">CASO #1</span>
+        <span class="rank-label" id="detective-rank-label">Detective Novato</span>
+      </div>
+
+      <div class="notebook-title">
+        <span>📋 Pistas del caso:</span>
+        <button class="speak-mini-btn" id="btn-replay-clues" title="Repetir pistas">🔊</button>
+      </div>
+
+      <ul class="clues-list" id="clues-list"></ul>
+
+      <div class="helper-tip">
+        <span>💡</span>
+        <span>Usa <strong>Descartar</strong> en los animales que NO cumplen las pistas y toca <strong>¡Es este!</strong> cuando lo descubras.</span>
+      </div>
+
+      <div class="feedback-banner" id="feedback-banner" role="status">
+        <span>🔍</span>
+        <span id="feedback-text">¡Observa las pistas y descubre cuál de los 4 animales está escondido!</span>
+      </div>
+    </section>
+
+    <!-- Tablero de 4 Animales Sospechosos -->
+    <section class="suspects-section" aria-label="Animales sospechosos">
+      <div class="suspects-grid" id="suspects-grid"></div>
+    </section>
+  </main>
+
+  <!-- Modal Caso Resuelto -->
+  <div class="modal-backdrop" id="win-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2>🎉 ¡Caso Resuelto!</h2>
+      <div class="earned-badge-showcase">
+        <span class="badge-emoji" id="win-badge-emoji">🏅</span>
+      </div>
+      <div class="badge-title-pill" id="win-badge-name">Insignia Lupa de Bronce</div>
+      <p class="modal-summary" id="win-summary-text">
+        ¡Excelente deducción! Descubriste al Águila siguiendo todas las pistas.
+      </p>
+      <button class="primary-cta" id="btn-next-case">Siguiente Caso ➡️</button>
+    </div>
+  </div>
+
+  <!-- Modal Sala de Insignias -->
+  <div class="modal-backdrop" id="badges-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2>🏅 Sala de Insignias</h2>
+      <p class="modal-summary" style="margin-bottom:6px;">
+        Resuelve casos del zoológico para coleccionar todas las insignias de detective.
+      </p>
+      <div class="badges-grid" id="badges-grid"></div>
+      <button class="primary-cta" id="btn-close-badges">Seguir Investigando 🔍</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. CONFIGURACIÓN PWA OFFLINE (MANIFEST + SERVICE WORKER DINÁMICO)
+       ========================================================================= */
+    (function setupPWA() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+          <rect width="192" height="192" rx="40" fill="#1e3a2f"/>
+          <circle cx="96" cy="96" r="74" fill="#f5b727"/>
+          <text x="96" y="118" font-size="88" text-anchor="middle">🦁</text>
+        </svg>`;
+        const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(iconSvg)));
+        const manifest = {
+          name: "Detectives del Zoológico",
+          short_name: "Detectives Zoo",
+          start_url: "./",
+          display: "standalone",
+          background_color: "#163026",
+          theme_color: "#1e3a2f",
+          icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        document.getElementById("pwa-manifest").href = URL.createObjectURL(manifestBlob);
+
+        if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+          const swCode = `
+            const CACHE = 'detectives-zoo-v1';
+            self.addEventListener('install', e => {
+              e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
+              self.skipWaiting();
+            });
+            self.addEventListener('fetch', e => {
+              e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (err) {}
+    })();
+
+    /* =========================================================================
+       2. MOTOR DE SONIDO (WEB AUDIO API) Y VOZ EN ESPAÑOL MÉXICO (es-MX)
+       ========================================================================= */
+    const AudioEngine = {
+      ctx: null,
+      sfxEnabled: true,
+      voiceEnabled: true,
+      mxVoice: null,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+        this.loadVoices();
+      },
+
+      loadVoices() {
+        if (!("speechSynthesis" in window)) return;
+        const pick = () => {
+          const voices = window.speechSynthesis.getVoices();
+          this.mxVoice =
+            voices.find(v => v.lang === "es-MX") ||
+            voices.find(v => v.lang.toLowerCase().includes("es-mx")) ||
+            voices.find(v => v.lang.startsWith("es")) ||
+            null;
+        };
+        pick();
+        window.speechSynthesis.onvoiceschanged = pick;
+      },
+
+      speak(text, onEnd) {
+        if (!this.voiceEnabled || !("speechSynthesis" in window)) {
+          if (onEnd) onEnd();
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "es-MX";
+        if (this.mxVoice) utter.voice = this.mxVoice;
+        utter.rate = 0.92;
+        utter.pitch = 1.05;
+        if (onEnd) utter.onend = onEnd;
+        window.speechSynthesis.speak(utter);
+      },
+
+      playTone(freq, duration, type = "sine", delay = 0, vol = 0.18) {
+        if (!this.sfxEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      },
+
+      sfxPop() {
+        this.playTone(520, 0.09, "triangle", 0, 0.16);
+        this.playTone(760, 0.11, "sine", 0.05, 0.14);
+      },
+
+      sfxStamp() {
+        this.playTone(180, 0.14, "square", 0, 0.15);
+        this.playTone(110, 0.18, "sawtooth", 0.04, 0.15);
+      },
+
+      sfxError() {
+        this.playTone(260, 0.18, "sawtooth", 0, 0.14);
+        this.playTone(210, 0.24, "sawtooth", 0.14, 0.14);
+      },
+
+      sfxWin() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.playTone(n, 0.22, "triangle", i * 0.11, 0.2));
+      }
+    };
+
+    /* =========================================================================
+       3. EFECTOS DE VIDEO EN CANVAS (PARTÍCULAS, CONFETI Y DESTELLOS DE LUPA)
+       ========================================================================= */
+    const FX = {
+      canvas: document.getElementById("fx-canvas"),
+      ctx: document.getElementById("fx-canvas").getContext("2d"),
+      particles: [],
+
+      resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      },
+
+      burst(x, y, mode = "confetti") {
+        const colors = ["#f5b727", "#2ecc71", "#3498db", "#e74c3c", "#9b59b6", "#ffffff"];
+        const count = mode === "confetti" ? 75 : 22;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (mode === "confetti" ? 4 : 2) + Math.random() * 6;
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - (mode === "confetti" ? 3 : 1),
+            size: 5 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            rot: Math.random() * 360,
+            vrot: (Math.random() - 0.5) * 12,
+            shape: mode === "confetti" ? (Math.random() > 0.5 ? "rect" : "circle") : "star"
+          });
+        }
+      },
+
+      loop() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.16;
+          p.rot += p.vrot;
+          p.alpha -= 0.014;
+          if (p.alpha <= 0) {
+            this.particles.splice(i, 1);
+            continue;
+          }
+          this.ctx.save();
+          this.ctx.globalAlpha = p.alpha;
+          this.ctx.translate(p.x, p.y);
+          this.ctx.rotate((p.rot * Math.PI) / 180);
+          this.ctx.fillStyle = p.color;
+          if (p.shape === "rect") {
+            this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          } else {
+            this.ctx.beginPath();
+            this.ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+            this.ctx.fill();
+          }
+          this.ctx.restore();
+        }
+        requestAnimationFrame(() => this.loop());
+      }
+    };
+    window.addEventListener("resize", () => FX.resize());
+    FX.resize();
+    FX.loop();
+
+    /* =========================================================================
+       4. BASE DE DATOS DE ANIMALES CON ILUSTRACIONES SVG DETALLADAS Y ANIMADAS
+       ========================================================================= */
+    const ANIMALS = {
+      aguila: {
+        id: "aguila",
+        name: "Águila",
+        article: "el Águila",
+        bg: "linear-gradient(180deg, #85c1e9 0%, #d6eaf8 100%)",
+        traits: { hasWings: true, livesInWater: false, hasFeathers: true, canFly: true, legs: 2, diet: "carnivore", nocturnal: false, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <path class="anim-wing" d="M22 68 Q6 42 36 48 Q50 52 55 68 Z" fill="#5d4037"/>
+            <path class="anim-wing" d="M118 68 Q134 42 104 48 Q90 52 85 68 Z" fill="#5d4037"/>
+            <ellipse cx="70" cy="80" rx="26" ry="32" fill="#6d4c41"/>
+            <path d="M52 106 L62 122 L70 108 L78 122 L88 106 Z" fill="#4e342e"/>
+            <circle cx="70" cy="46" r="21" fill="#ffffff"/>
+            <path d="M50 54 Q70 64 90 54 L86 64 Q70 72 54 64 Z" fill="#ffffff"/>
+            <path d="M62 48 Q70 43 78 48 Q75 60 70 62 Q65 60 62 48 Z" fill="#f39c12"/>
+            <circle class="anim-blink" cx="62" cy="42" r="3.5" fill="#1b2631"/>
+            <circle class="anim-blink" cx="78" cy="42" r="3.5" fill="#1b2631"/>
+            <path d="M56 36 L66 39 M84 36 L74 39" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M56 112 L52 124 M60 112 L60 125 M80 112 L80 125 M84 112 L88 124" stroke="#f39c12" stroke-width="3" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      pato: {
+        id: "pato",
+        name: "Pato",
+        article: "el Pato",
+        bg: "linear-gradient(180deg, #aed6f1 0%, #5dade2 75%, #2e86c1 100%)",
+        traits: { hasWings: true, livesInWater: true, hasFeathers: true, canFly: true, legs: 2, diet: "omnivore", nocturnal: false, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <ellipse cx="72" cy="84" rx="34" ry="22" fill="#a1887f"/>
+            <path class="anim-wing" d="M56 76 Q78 68 95 82 Q76 92 56 86 Z" fill="#6d4c41"/>
+            <circle cx="48" cy="52" r="17" fill="#1e8449"/>
+            <rect x="42" y="64" width="12" height="6" rx="3" fill="#ffffff"/>
+            <path d="M22 53 Q35 48 38 55 Q34 61 21 58 Z" fill="#f39c12"/>
+            <circle class="anim-blink" cx="44" cy="49" r="3.2" fill="#111"/>
+            <circle cx="45" cy="48" r="1" fill="#fff"/>
+          </g>
+          <path class="anim-wave" d="M20 104 Q45 98 70 104 T120 104" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+        </svg>`
+      },
+      leon: {
+        id: "leon",
+        name: "León",
+        article: "el León",
+        bg: "linear-gradient(180deg, #fdebd0 0%, #f5cba7 75%, #d4ac0d 100%)",
+        traits: { hasWings: false, livesInWater: false, hasFeathers: false, canFly: false, legs: 4, diet: "carnivore", nocturnal: false, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <path d="M96 92 Q122 82 118 62" fill="none" stroke="#d68910" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="118" cy="60" r="6" fill="#784212"/>
+            <rect x="46" y="76" width="48" height="36" rx="16" fill="#f5b041"/>
+            <rect x="50" y="104" width="12" height="20" rx="6" fill="#f5b041"/>
+            <rect x="78" y="104" width="12" height="20" rx="6" fill="#f5b041"/>
+            <circle cx="70" cy="54" r="30" fill="#873600"/>
+            <circle cx="70" cy="54" r="21" fill="#f8c471"/>
+            <circle cx="53" cy="37" r="6" fill="#f8c471"/>
+            <circle cx="87" cy="37" r="6" fill="#f8c471"/>
+            <circle class="anim-blink" cx="62" cy="50" r="3.2" fill="#1b2631"/>
+            <circle class="anim-blink" cx="78" cy="50" r="3.2" fill="#1b2631"/>
+            <polygon points="65,57 75,57 70,63" fill="#5d4037"/>
+            <path d="M63 65 Q70 70 77 65" fill="none" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      tortuga: {
+        id: "tortuga",
+        name: "Tortuga",
+        article: "la Tortuga",
+        bg: "linear-gradient(180deg, #d4efdf 0%, #82e0aa 70%, #5dade2 100%)",
+        traits: { hasWings: false, livesInWater: true, hasFeathers: false, canFly: false, legs: 4, diet: "herbivore", nocturnal: false, hasShell: true },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <ellipse cx="44" cy="96" rx="10" ry="7" fill="#58d68d"/>
+            <ellipse cx="94" cy="96" rx="10" ry="7" fill="#58d68d"/>
+            <path d="M36 86 Q36 46 70 46 Q104 46 104 86 Z" fill="#1e8449"/>
+            <path d="M46 82 Q70 54 94 82" fill="none" stroke="#f4d03f" stroke-width="3"/>
+            <line x1="70" y1="47" x2="70" y2="85" stroke="#f4d03f" stroke-width="3"/>
+            <rect x="32" y="84" width="76" height="8" rx="4" fill="#f7dc6f"/>
+            <circle cx="26" cy="74" r="12" fill="#58d68d"/>
+            <circle class="anim-blink" cx="23" cy="71" r="2.8" fill="#1b2631"/>
+            <path d="M18 78 Q24 81 28 78" fill="none" stroke="#145a32" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      pinguino: {
+        id: "pinguino",
+        name: "Pingüino",
+        article: "el Pingüino",
+        bg: "linear-gradient(180deg, #d6eaf8 0%, #ebf5fb 72%, #5dade2 100%)",
+        traits: { hasWings: true, livesInWater: true, hasFeathers: true, canFly: false, legs: 2, diet: "carnivore", nocturnal: false, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <ellipse cx="56" cy="116" rx="11" ry="6" fill="#f39c12"/>
+            <ellipse cx="84" cy="116" rx="11" ry="6" fill="#f39c12"/>
+            <ellipse cx="70" cy="76" rx="28" ry="38" fill="#1c2833"/>
+            <ellipse cx="70" cy="82" rx="19" ry="28" fill="#ffffff"/>
+            <path class="anim-wing" d="M42 66 Q28 84 42 96 Z" fill="#1c2833"/>
+            <path class="anim-wing" d="M98 66 Q112 84 98 96 Z" fill="#1c2833"/>
+            <circle class="anim-blink" cx="61" cy="54" r="3.2" fill="#111"/>
+            <circle class="anim-blink" cx="79" cy="54" r="3.2" fill="#111"/>
+            <polygon points="63,60 77,60 70,69" fill="#f39c12"/>
+          </g>
+        </svg>`
+      },
+      murcielago: {
+        id: "murcielago",
+        name: "Murciélago",
+        article: "el Murciélago",
+        bg: "linear-gradient(180deg, #2c3e50 0%, #5b2c6f 100%)",
+        traits: { hasWings: true, livesInWater: false, hasFeathers: false, canFly: true, legs: 2, diet: "omnivore", nocturnal: true, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <circle cx="112" cy="28" r="12" fill="#f9e79f" opacity="0.85"/>
+          <g class="anim-float">
+            <path class="anim-wing" d="M52 68 Q16 44 12 76 Q26 74 34 84 Q44 76 52 84 Z" fill="#4a235a"/>
+            <path class="anim-wing" d="M88 68 Q124 44 128 76 Q114 74 106 84 Q96 76 88 84 Z" fill="#4a235a"/>
+            <ellipse cx="70" cy="76" rx="19" ry="23" fill="#6c3483"/>
+            <polygon points="54,56 58,38 66,53" fill="#6c3483"/>
+            <polygon points="86,56 82,38 74,53" fill="#6c3483"/>
+            <circle class="anim-blink" cx="63" cy="66" r="3.2" fill="#f1c40f"/>
+            <circle class="anim-blink" cx="77" cy="66" r="3.2" fill="#f1c40f"/>
+            <path d="M64 75 Q70 80 76 75" fill="none" stroke="#fff" stroke-width="2"/>
+            <polygon points="65,76 67,81 69,76" fill="#fff"/>
+            <polygon points="71,76 73,81 75,76" fill="#fff"/>
+          </g>
+        </svg>`
+      },
+      delfin: {
+        id: "delfin",
+        name: "Delfín",
+        article: "el Delfín",
+        bg: "linear-gradient(180deg, #85c1e9 0%, #2e86c1 100%)",
+        traits: { hasWings: false, livesInWater: true, hasFeathers: false, canFly: false, legs: 0, diet: "carnivore", nocturnal: false, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <path d="M26 84 Q42 46 86 54 Q112 60 118 82 Q96 78 72 82 Q48 86 26 84 Z" fill="#3498db"/>
+            <path d="M66 52 L76 34 L82 54 Z" fill="#2874a6"/>
+            <path d="M114 80 L128 68 L124 84 L130 94 L112 86 Z" fill="#2874a6"/>
+            <path d="M26 84 Q14 82 14 88 Q22 92 32 88 Z" fill="#5dade2"/>
+            <circle class="anim-blink" cx="42" cy="72" r="3" fill="#1b2631"/>
+          </g>
+          <path class="anim-wave" d="M16 106 Q44 98 72 106 T126 106" fill="none" stroke="#d6eaf8" stroke-width="4" stroke-linecap="round"/>
+        </svg>`
+      },
+      buho: {
+        id: "buho",
+        name: "Búho",
+        article: "el Búho",
+        bg: "linear-gradient(180deg, #34495e 0%, #5d6d7e 100%)",
+        traits: { hasWings: true, livesInWater: false, hasFeathers: true, canFly: true, legs: 2, diet: "carnivore", nocturnal: true, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <ellipse cx="70" cy="76" rx="28" ry="34" fill="#8d6e63"/>
+            <polygon points="46,48 52,32 62,45" fill="#6d4c41"/>
+            <polygon points="94,48 88,32 78,45" fill="#6d4c41"/>
+            <ellipse cx="70" cy="86" rx="18" ry="20" fill="#d7ccc8"/>
+            <circle cx="59" cy="60" r="11" fill="#fff9c4"/>
+            <circle cx="81" cy="60" r="11" fill="#fff9c4"/>
+            <circle class="anim-blink" cx="59" cy="60" r="5" fill="#111"/>
+            <circle class="anim-blink" cx="81" cy="60" r="5" fill="#111"/>
+            <polygon points="66,66 74,66 70,74" fill="#f39c12"/>
+            <path class="anim-wing" d="M42 66 Q30 82 44 96 Z" fill="#5d4037"/>
+            <path class="anim-wing" d="M98 66 Q110 82 96 96 Z" fill="#5d4037"/>
+          </g>
+        </svg>`
+      },
+      rana: {
+        id: "rana",
+        name: "Rana",
+        article: "la Rana",
+        bg: "linear-gradient(180deg, #abebc6 0%, #58d68d 68%, #3498db 100%)",
+        traits: { hasWings: false, livesInWater: true, hasFeathers: false, canFly: false, legs: 4, diet: "carnivore", nocturnal: false, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <ellipse cx="70" cy="112" rx="44" ry="11" fill="#1e8449"/>
+          <g class="anim-float">
+            <ellipse cx="70" cy="84" rx="28" ry="22" fill="#2ecc71"/>
+            <ellipse cx="70" cy="88" rx="18" ry="13" fill="#abebc6"/>
+            <circle cx="55" cy="58" r="10" fill="#2ecc71"/>
+            <circle cx="85" cy="58" r="10" fill="#2ecc71"/>
+            <circle cx="55" cy="58" r="6" fill="#fff"/>
+            <circle cx="85" cy="58" r="6" fill="#fff"/>
+            <circle class="anim-blink" cx="55" cy="58" r="3" fill="#111"/>
+            <circle class="anim-blink" cx="85" cy="58" r="3" fill="#111"/>
+            <path d="M54 74 Q70 84 86 74" fill="none" stroke="#145a32" stroke-width="3" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      elefante: {
+        id: "elefante",
+        name: "Elefante",
+        article: "el Elefante",
+        bg: "linear-gradient(180deg, #fcf3cf 0%, #f9e79f 72%, #82e0aa 100%)",
+        traits: { hasWings: false, livesInWater: false, hasFeathers: false, canFly: false, legs: 4, diet: "herbivore", nocturnal: false, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <ellipse cx="42" cy="64" rx="16" ry="22" fill="#95a5a6"/>
+            <ellipse cx="98" cy="64" rx="16" ry="22" fill="#95a5a6"/>
+            <rect x="46" y="74" width="48" height="38" rx="16" fill="#aeb6bf"/>
+            <rect x="50" y="102" width="13" height="20" rx="5" fill="#85929e"/>
+            <rect x="77" y="102" width="13" height="20" rx="5" fill="#85929e"/>
+            <circle cx="70" cy="62" r="22" fill="#aeb6bf"/>
+            <path d="M65 68 Q65 96 80 94" fill="none" stroke="#85929e" stroke-width="10" stroke-linecap="round"/>
+            <circle class="anim-blink" cx="61" cy="56" r="3" fill="#1b2631"/>
+            <circle class="anim-blink" cx="79" cy="56" r="3" fill="#1b2631"/>
+          </g>
+        </svg>`
+      },
+      tiburon: {
+        id: "tiburon",
+        name: "Tiburón",
+        article: "el Tiburón",
+        bg: "linear-gradient(180deg, #5dade2 0%, #1b4f72 100%)",
+        traits: { hasWings: false, livesInWater: true, hasFeathers: false, canFly: false, legs: 0, diet: "carnivore", nocturnal: false, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <path d="M22 76 Q56 48 106 68 L124 54 L118 76 L124 96 L104 84 Q56 98 22 76 Z" fill="#5d6d7e"/>
+            <polygon points="64,55 76,34 84,58" fill="#34495e"/>
+            <path d="M32 78 Q54 86 72 80" fill="#ffffff"/>
+            <circle class="anim-blink" cx="42" cy="68" r="3" fill="#111"/>
+          </g>
+        </svg>`
+      },
+      mariposa: {
+        id: "mariposa",
+        name: "Mariposa",
+        article: "la Mariposa",
+        bg: "linear-gradient(180deg, #fdebd0 0%, #d4efdf 100%)",
+        traits: { hasWings: true, livesInWater: false, hasFeathers: false, canFly: true, legs: 6, diet: "herbivore", nocturnal: false, hasShell: false },
+        svg: `<svg viewBox="0 0 140 140">
+          <g class="anim-float">
+            <ellipse class="anim-wing" cx="46" cy="62" rx="24" ry="18" fill="#f39c12"/>
+            <ellipse class="anim-wing" cx="94" cy="62" rx="24" ry="18" fill="#f39c12"/>
+            <ellipse class="anim-wing" cx="50" cy="88" rx="18" ry="14" fill="#e67e22"/>
+            <ellipse class="anim-wing" cx="90" cy="88" rx="18" ry="14" fill="#e67e22"/>
+            <circle cx="44" cy="60" r="5" fill="#fff3cd"/>
+            <circle cx="96" cy="60" r="5" fill="#fff3cd"/>
+            <rect x="66" y="48" width="8" height="52" rx="4" fill="#2c3e50"/>
+            <path d="M68 48 Q60 34 54 36 M72 48 Q80 34 86 36" fill="none" stroke="#2c3e50" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      }
+    };
+
+    /* =========================================================================
+       5. CASOS DE DEDUCCIÓN PROGRESIVOS E INSIGNIAS DE DETECTIVE
+       ========================================================================= */
+    const BADGES = [
+      { id: "b1", emoji: "🥉", name: "Lupa de Bronce", desc: "Resolviste tu primer misterio en el zoológico." },
+      { id: "b2", emoji: "🧊", name: "Explorador Polar", desc: "Descubriste al nadador con plumas." },
+      { id: "b3", emoji: "🌙", name: "Detective Nocturno", desc: "Identificaste al volador sin plumas." },
+      { id: "b4", emoji: "🐢", name: "Rastreador Acuático", desc: "Encontraste al habitante con caparazón." },
+      { id: "b5", emoji: "🌿", name: "Guardián de la Sabana", desc: "Diste con el gigante de gran trompa." },
+      { id: "b6", emoji: "🦉", name: "Ojo de Búho", desc: "Maestro de las pistas nocturnas." },
+      { id: "b7", emoji: "🐬", name: "Capitán del Océano", desc: "Experto en mamíferos marinos." },
+      { id: "b8", emoji: "🦋", name: "Cazador de Alas", desc: "Distingues insectos de aves como un profesional." },
+      { id: "b9", emoji: "🏆", name: "Súper Detective Maestro", desc: "¡Completaste todos los casos principales!" }
+    ];
+
+    // Cada pista tiene texto y una función check(animal) para validar y dar retroalimentación inteligente
+    const CASES = [
+      {
+        // CASO 1: Exactamente el ejemplo solicitado por el usuario
+        rank: "Detective Novato",
+        suspects: ["pato", "aguila", "leon", "tortuga"],
+        target: "aguila",
+        badgeId: "b1",
+        clues: [
+          {
+            text: "Tiene alas.",
+            check: a => a.traits.hasWings,
+            failMsg: a => `${a.article} no tiene alas.`
+          },
+          {
+            text: "No vive en el agua.",
+            check: a => !a.traits.livesInWater,
+            failMsg: a => `${a.article} sí vive en el agua.`
+          },
+          {
+            text: "Tiene plumas.",
+            check: a => a.traits.hasFeathers,
+            failMsg: a => `${a.article} no tiene plumas.`
+          }
+        ]
+      },
+      {
+        rank: "Detective Novato",
+        suspects: ["pinguino", "delfin", "buho", "rana"],
+        target: "pinguino",
+        badgeId: "b2",
+        clues: [
+          {
+            text: "Vive en el agua.",
+            check: a => a.traits.livesInWater,
+            failMsg: a => `${a.article} no vive en el agua.`
+          },
+          {
+            text: "Tiene plumas y alas.",
+            check: a => a.traits.hasFeathers && a.traits.hasWings,
+            failMsg: a => `${a.article} no tiene plumas ni alas.`
+          },
+          {
+            text: "No puede volar por el cielo.",
+            check: a => !a.traits.canFly,
+            failMsg: a => `${a.article} sí puede volar por el cielo.`
+          }
+        ]
+      },
+      {
+        rank: "Detective Explorador",
+        suspects: ["murcielago", "aguila", "mariposa", "elefante"],
+        target: "murcielago",
+        badgeId: "b3",
+        clues: [
+          {
+            text: "Tiene alas y puede volar.",
+            check: a => a.traits.hasWings && a.traits.canFly,
+            failMsg: a => `${a.article} no tiene alas para volar.`
+          },
+          {
+            text: "No tiene plumas.",
+            check: a => !a.traits.hasFeathers,
+            failMsg: a => `${a.article} sí tiene plumas.`
+          },
+          {
+            text: "Sale a volar de noche.",
+            check: a => a.traits.nocturnal,
+            failMsg: a => `${a.article} no es un animal nocturno.`
+          }
+        ]
+      },
+      {
+        rank: "Detective Explorador",
+        suspects: ["tiburon", "delfin", "tortuga", "pato"],
+        target: "tortuga",
+        badgeId: "b4",
+        clues: [
+          {
+            text: "Vive en el agua.",
+            check: a => a.traits.livesInWater,
+            failMsg: a => `${a.article} no vive en el agua.`
+          },
+          {
+            text: "No tiene alas ni plumas.",
+            check: a => !a.traits.hasWings && !a.traits.hasFeathers,
+            failMsg: a => `${a.article} sí tiene alas y plumas.`
+          },
+          {
+            text: "Tiene un caparazón duro en su espalda.",
+            check: a => a.traits.hasShell,
+            failMsg: a => `${a.article} no tiene caparazón.`
+          }
+        ]
+      },
+      {
+        rank: "Detective Investigador",
+        suspects: ["leon", "elefante", "tortuga", "rana"],
+        target: "elefante",
+        badgeId: "b5",
+        clues: [
+          {
+            text: "Tiene cuatro patas.",
+            check: a => a.traits.legs === 4,
+            failMsg: a => `${a.article} no tiene cuatro patas.`
+          },
+          {
+            text: "No vive en el agua.",
+            check: a => !a.traits.livesInWater,
+            failMsg: a => `${a.article} sí vive en el agua.`
+          },
+          {
+            text: "Come plantas y hojas (es herbívoro).",
+            check: a => a.traits.diet === "herbivore",
+            failMsg: a => `${a.article} es carnívoro y no come plantas.`
+          }
+        ]
+      },
+      {
+        rank: "Detective Investigador",
+        suspects: ["buho", "pato", "murcielago", "aguila"],
+        target: "buho",
+        badgeId: "b6",
+        clues: [
+          {
+            text: "Tiene plumas y alas.",
+            check: a => a.traits.hasFeathers && a.traits.hasWings,
+            failMsg: a => `${a.article} no tiene plumas.`
+          },
+          {
+            text: "No vive en el agua.",
+            check: a => !a.traits.livesInWater,
+            failMsg: a => `${a.article} vive en el agua.`
+          },
+          {
+            text: "Está despierto de noche.",
+            check: a => a.traits.nocturnal,
+            failMsg: a => `${a.article} duerme de noche y caza de día.`
+          }
+        ]
+      },
+      {
+        rank: "Detective Experto",
+        suspects: ["delfin", "tiburon", "rana", "pinguino"],
+        target: "delfin",
+        badgeId: "b7",
+        clues: [
+          {
+            text: "Vive en el agua.",
+            check: a => a.traits.livesInWater,
+            failMsg: a => `${a.article} no vive en el agua.`
+          },
+          {
+            text: "No tiene patas ni alas.",
+            check: a => a.traits.legs === 0 && !a.traits.hasWings,
+            failMsg: a => `${a.article} sí tiene patas o alas.`
+          },
+          {
+            text: "Es un mamífero marino muy amigable (no es tiburón).",
+            check: a => a.id === "delfin",
+            failMsg: a => `${a.article} no es un delfín.`
+          }
+        ]
+      },
+      {
+        rank: "Detective Experto",
+        suspects: ["mariposa", "pato", "pinguino", "leon"],
+        target: "mariposa",
+        badgeId: "b8",
+        clues: [
+          {
+            text: "Tiene alas y vuela entre las flores.",
+            check: a => a.traits.hasWings && a.traits.canFly,
+            failMsg: a => `${a.article} no vuela entre las flores.`
+          },
+          {
+            text: "No vive en el agua.",
+            check: a => !a.traits.livesInWater,
+            failMsg: a => `${a.article} sí vive en el agua.`
+          },
+          {
+            text: "No tiene plumas (es un insecto).",
+            check: a => !a.traits.hasFeathers,
+            failMsg: a => `${a.article} sí tiene plumas.`
+          }
+        ]
+      },
+      {
+        rank: "Súper Detective Maestro",
+        suspects: ["rana", "tortuga", "pato", "tiburon"],
+        target: "rana",
+        badgeId: "b9",
+        clues: [
+          {
+            text: "Vive en el agua y en la tierra.",
+            check: a => a.traits.livesInWater,
+            failMsg: a => `${a.article} no vive ahí.`
+          },
+          {
+            text: "Tiene cuatro patas y no tiene alas.",
+            check: a => a.traits.legs === 4 && !a.traits.hasWings,
+            failMsg: a => `${a.article} no tiene cuatro patas sin alas.`
+          },
+          {
+            text: "No tiene caparazón y da grandes saltos.",
+            check: a => !a.traits.hasShell,
+            failMsg: a => `${a.article} sí tiene caparazón.`
+          }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       6. ESTADO DEL JUEGO Y CONTROLADOR PRINCIPAL
+       ========================================================================= */
+    const State = {
+      caseIndex: 0,
+      eliminated: new Set(),
+      solved: false,
+      earnedBadges: JSON.parse(localStorage.getItem("zoo_detective_badges") || "[]"),
+      currentOrder: []
+    };
+
+    function saveBadges() {
+      localStorage.setItem("zoo_detective_badges", JSON.stringify(State.earnedBadges));
+      document.getElementById("badge-count").textContent = State.earnedBadges.length;
+    }
+
+    function getCurrentCase() {
+      return CASES[State.caseIndex % CASES.length];
+    }
+
+    function setFeedback(text, isWarn = false) {
+      const banner = document.getElementById("feedback-banner");
+      const textEl = document.getElementById("feedback-text");
+      banner.classList.remove("warn");
+      void banner.offsetWidth;
+      if (isWarn) banner.classList.add("warn");
+      banner.firstElementChild.textContent = isWarn ? "⚠️" : "🔍";
+      textEl.textContent = text;
+    }
+
+    function readAllClues(speakIntro = false) {
+      const current = getCurrentCase();
+      const clueEls = document.querySelectorAll(".clue-item");
+      const clueTexts = current.clues.map((c, idx) => `Pista ${idx + 1}: ${c.text}`);
+      const fullSpeech = (speakIntro
+        ? `Caso número ${State.caseIndex + 1}. Descubre cuál de los cuatro animales está escondido. `
+        : "") + clueTexts.join(" ");
+
+      clueEls.forEach((el, i) => {
+        setTimeout(() => el.classList.add("speaking"), i * 1600);
+        setTimeout(() => el.classList.remove("speaking"), (i + 1) * 1600);
+      });
+
+      AudioEngine.speak(fullSpeech);
+    }
+
+    function renderCase(autoSpeak = true) {
+      const current = getCurrentCase();
+      State.eliminated.clear();
+      State.solved = false;
+
+      document.getElementById("case-number-label").textContent = `CASO #${State.caseIndex + 1}`;
+      document.getElementById("detective-rank-label").textContent = current.rank;
+
+      // Renderizar pistas
+      const cluesList = document.getElementById("clues-list");
+      cluesList.innerHTML = "";
+      current.clues.forEach((clue, idx) => {
+        const li = document.createElement("li");
+        li.className = "clue-item";
+        li.style.animationDelay = `${idx * 0.12}s`;
+        li.innerHTML = `
+          <div class="clue-text-wrap">
+            <span class="clue-num">${idx + 1}</span>
+            <span>${clue.text}</span>
+          </div>
+          <button class="speak-mini-btn" aria-label="Escuchar pista ${idx + 1}">🔊</button>
+        `;
+        li.querySelector("button").addEventListener("click", () => {
+          AudioEngine.init();
+          li.classList.add("speaking");
+          AudioEngine.speak(`Pista ${idx + 1}: ${clue.text}`, () => li.classList.remove("speaking"));
+        });
+        cluesList.appendChild(li);
+      });
+
+      // Mantener orden natural en el Caso 1 (ejemplo exacto) y mezclar en los siguientes
+      const order = [...current.suspects];
+      if (State.caseIndex > 0) {
+        order.sort(() => Math.random() - 0.5);
+      }
+      State.currentOrder = order;
+
+      // Renderizar tarjetas de animales
+      const grid = document.getElementById("suspects-grid");
+      grid.innerHTML = "";
+      order.forEach(animalId => {
+        const animal = ANIMALS[animalId];
+        const card = document.createElement("article");
+        card.className = "animal-card";
+        card.id = `card-${animal.id}`;
+        card.innerHTML = `
+          <div class="stamp-overlay">DESCARTADO</div>
+          <div class="svg-stage" style="background: ${animal.bg};" title="Toca para escuchar el nombre">
+            ${animal.svg}
+          </div>
+          <div class="animal-name-row">
+            <span class="animal-name">${animal.name}</span>
+            <button class="speak-mini-btn" aria-label="Escuchar nombre ${animal.name}">🔊</button>
+          </div>
+          <div class="card-actions">
+            <button class="btn-action btn-discard">❌ Descartar</button>
+            <button class="btn-action btn-solve">🔍 ¡Es este!</button>
+          </div>
+        `;
+
+        // Escuchar nombre al tocar ilustración o bocina
+        const speakName = () => {
+          AudioEngine.init();
+          AudioEngine.sfxPop();
+          AudioEngine.speak(animal.name);
+        };
+        card.querySelector(".svg-stage").addEventListener("click", speakName);
+        card.querySelector(".speak-mini-btn").addEventListener("click", speakName);
+
+        // Botón Descartar / Restaurar
+        const discardBtn = card.querySelector(".btn-discard");
+        discardBtn.addEventListener("click", () => {
+          if (State.solved) return;
+          AudioEngine.init();
+          if (State.eliminated.has(animal.id)) {
+            State.eliminated.delete(animal.id);
+            card.classList.remove("eliminated");
+            discardBtn.innerHTML = "❌ Descartar";
+            AudioEngine.sfxPop();
+            setFeedback(`Volviste a incluir a ${animal.article} en la investigación.`);
+          } else {
+            State.eliminated.add(animal.id);
+            card.classList.add("eliminated");
+            discardBtn.innerHTML = "↩️ Restaurar";
+            AudioEngine.sfxStamp();
+            if (State.eliminated.size === 4) {
+              setFeedback("¡Descartaste a todos los animales! Toca Restaurar en el que cumple las pistas.", true);
+              AudioEngine.speak("¡Descartaste a todos! Revisa las pistas y restaura al animal correcto.");
+            } else {
+              setFeedback(`Descartaste a ${animal.article}. ¡Sigue revisando las pistas!`);
+            }
+          }
+        });
+
+        // Botón ¡Es este! (Resolver caso)
+        card.querySelector(".btn-solve").addEventListener("click", e => {
+          if (State.solved) return;
+          AudioEngine.init();
+          handleGuess(animal, card, e.currentTarget);
+        });
+
+        grid.appendChild(card);
+      });
+
+      setFeedback("Elimina opciones con las pistas hasta encontrar al animal escondido.");
+      if (autoSpeak) {
+        setTimeout(() => readAllClues(true), 300);
+      }
+    }
+
+    function handleGuess(animal, cardEl, btnEl) {
+      const current = getCurrentCase();
+      if (animal.id === current.target) {
+        State.solved = true;
+        cardEl.classList.add("winner-glow");
+        AudioEngine.sfxWin();
+
+        const rect = btnEl.getBoundingClientRect();
+        FX.burst(rect.left + rect.width / 2, rect.top, "confetti");
+        FX.burst(window.innerWidth / 2, window.innerHeight / 2, "confetti");
+
+        // Desbloquear insignia
+        const badge = BADGES.find(b => b.id === current.badgeId) || BADGES[0];
+        const isNew = !State.earnedBadges.includes(badge.id);
+        if (isNew) {
+          State.earnedBadges.push(badge.id);
+          saveBadges();
+        }
+
+        const winMsg = `¡Excelente detective! Descubriste a ${animal.article}. ${
+          isNew ? `¡Ganaste la insignia ${badge.name}!` : "¡Sumaste otro caso resuelto!"
+        }`;
+        setFeedback(winMsg, false);
+        AudioEngine.speak(winMsg);
+
+        document.getElementById("win-badge-emoji").textContent = badge.emoji;
+        document.getElementById("win-badge-name").textContent = badge.name;
+        document.getElementById("win-summary-text").textContent =
+          `¡Muy bien! ${animal.name} cumple con todas las pistas del caso.`;
+
+        setTimeout(() => {
+          document.getElementById("win-modal").classList.add("open");
+        }, 700);
+      } else {
+        // Retroalimentación inteligente según la primera pista que el animal incumple
+        AudioEngine.sfxError();
+        cardEl.classList.remove("card-shake");
+        void cardEl.offsetWidth;
+        cardEl.classList.add("card-shake");
+
+        const failedClue = current.clues.find(c => !c.check(animal));
+        const reason = failedClue
+          ? failedClue.failMsg(animal)
+          : `${animal.article} no cumple con todas las pistas.`;
+        const msg = `¡Casi, detective! ${reason} Revisa las pistas y descártalo.`;
+        setFeedback(msg, true);
+        AudioEngine.speak(msg);
+      }
+    }
+
+    function openBadgesModal() {
+      AudioEngine.init();
+      AudioEngine.sfxPop();
+      const grid = document.getElementById("badges-grid");
+      grid.innerHTML = "";
+      BADGES.forEach(b => {
+        const unlocked = State.earnedBadges.includes(b.id);
+        const div = document.createElement("div");
+        div.className = `trophy-slot ${unlocked ? "" : "locked"}`;
+        div.innerHTML = `
+          <span class="t-icon">${unlocked ? b.emoji : "🔒"}</span>
+          <span class="t-name">${b.name}</span>
+        `;
+        div.title = b.desc;
+        grid.appendChild(div);
+      });
+      document.getElementById("badges-modal").classList.add("open");
+      AudioEngine.speak(`Tienes ${State.earnedBadges.length} de ${BADGES.length} insignias de detective.`);
+    }
+
+    /* =========================================================================
+       7. EVENTOS DE BOTONES PRINCIPALES
+       ========================================================================= */
+    document.getElementById("btn-read-all").addEventListener("click", () => {
+      AudioEngine.init();
+      readAllClues(true);
+    });
+
+    document.getElementById("btn-replay-clues").addEventListener("click", () => {
+      AudioEngine.init();
+      readAllClues(false);
+    });
+
+    document.getElementById("btn-next-case").addEventListener("click", () => {
+      document.getElementById("win-modal").classList.remove("open");
+      State.caseIndex++;
+      renderCase(true);
+    });
+
+    document.getElementById("btn-open-badges").addEventListener("click", openBadgesModal);
+    document.getElementById("btn-close-badges").addEventListener("click", () => {
+      document.getElementById("badges-modal").classList.remove("open");
+    });
+
+    document.getElementById("btn-toggle-voice").addEventListener("click", e => {
+      AudioEngine.voiceEnabled = !AudioEngine.voiceEnabled;
+      if (!AudioEngine.voiceEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      e.currentTarget.textContent = `🗣️ Voz: ${AudioEngine.voiceEnabled ? "SÍ" : "NO"}`;
+      e.currentTarget.classList.toggle("muted", !AudioEngine.voiceEnabled);
+    });
+
+    document.getElementById("btn-toggle-sfx").addEventListener("click", e => {
+      AudioEngine.sfxEnabled = !AudioEngine.sfxEnabled;
+      e.currentTarget.textContent = `🎵 Sonido: ${AudioEngine.sfxEnabled ? "SÍ" : "NO"}`;
+      e.currentTarget.classList.toggle("muted", !AudioEngine.sfxEnabled);
+    });
+
+    // Inicialización al cargar
+    saveBadges();
+    AudioEngine.loadVoices();
+    renderCase(false);
+  </script>
+</body>
+</html>
